@@ -1,0 +1,9 @@
+### Reject credit application
+POST http://localhost:9191/api/operator/reject/{{applicationId}}?reason=Income%20insufficient
+
+###
+
+### Reject credit application (manual UUID)
+POST http://localhost:9191/api/operator/reject/123e4567-e89b-12d3-a456-426614174000?reason=Application%20does%20not%20meet%20criteria
+
+###

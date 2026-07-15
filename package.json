@@ -1,0 +1,28 @@
+{
+  "name": "credit-approval-monorepo",
+  "version": "1.0.0",
+  "description": "Credit Approval System - Temporal + Spring Boot + React Monorepo",
+  "private": true,
+  "scripts": {
+    "install-all": "npm install && cd apps/web && npm install",
+    "dev": "npm run dev:infra & npm run dev:api & npm run dev:web",
+    "dev:infra": "docker-compose up -d",
+    "dev:api": "cd apps/api && mvn clean install && mvn spring-boot:run",
+    "dev:web": "cd apps/web && npm run dev",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "cd apps/api && mvn clean install -DskipTests",
+    "build:web": "cd apps/web && npm install && npm run build",
+    "test": "cd apps/api && mvn test",
+    "infra:up": "docker-compose up -d",
+    "infra:down": "docker-compose down",
+    "infra:logs": "docker-compose logs -f",
+    "infra:reset": "docker-compose down -v && docker-compose up -d"
+  },
+  "keywords": [
+    "temporal",
+    "spring-boot",
+    "react",
+    "workflow",
+    "credit-approval"
+  ]
+}

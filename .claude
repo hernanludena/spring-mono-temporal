@@ -1,0 +1,166 @@
+# CLAUDE.md - Credit Approval Temporal Monorepo
+
+**Monorepo Structure:** Single `temporal2/` directory with everything organized
+
+```
+temporal2/
+├── apps/api/              (Backend: Java 21 + Spring Boot + Temporal)
+├── apps/web/              (Frontend: React + Vite + TypeScript)
+├── docker-compose.yml     (Temporal + PostgreSQL infrastructure)
+├── Makefile              (Development commands)
+├── package.json          (Root npm scripts)
+└── README.md / DEVELOPMENT.md / CLAUDE.md
+```
+
+## Quick Commands
+
+```bash
+# First time setup
+cd /home/hludena/temporal2
+make install
+
+# Development (start all)
+make infra-up        # Terminal 1: Start Docker infrastructure
+make dev-api         # Terminal 2: Start backend (http://localhost:9191)
+make dev-web         # Terminal 3: Start frontend (http://localhost:5173)
+
+# OR use individual make targets:
+make dev-api         # Just backend
+make dev-web         # Just frontend
+make infra-logs      # Watch Docker logs
+
+# Build for production
+make build
+
+# Database
+make db-shell        # Connect to PostgreSQL
+make db-reset        # Clear data
+```
+
+## Architecture Overview
+
+**Workflow:** 6-step process with 48-hour timeout
+1. Validate Identity
+2. Consult Bureau (mock) → Risk: LOW/MEDIUM/HIGH
+3. Calculate Score (300-850)
+4. Pre-Approve & Block Funds
+5. Wait for Operator Signal
+   - `approveSignal()` → Disburse → DISBURSED ✅
+   - `rejectSignal(reason)` → Compensate → REJECTED ❌
+   - Timeout → Auto-cancel → CANCELLED ⏳
+
+**Key Files:**
+- Workflow: `apps/api/src/main/java/com/bancor/workflow/CreditApprovalWorkflowImpl.java`
+- Activities: `apps/api/src/main/java/com/bancor/activities/CreditApprovalActivitiesImpl.java`
+- Controllers: `apps/api/src/main/java/com/bancor/controller/`
+- Frontend: `apps/web/src/pages/` (ClientApply, ClientStatus, OperatorDashboard)
+
+## API Endpoints
+
+**Client:**
+- `POST /api/credit/apply` — Submit loan
+- `GET /api/credit/{id}` — Get details
+
+**Operator:**
+- `POST /api/operator/approve/{id}` — Approve + disburse
+- `POST /api/operator/reject/{id}?reason=...` — Reject + compensate
+- `POST /api/operator/request-docs/{id}` — Request docs
+
+**Polling:**
+- `GET /api/status/{id}` — Frontend polls status (2s intervals)
+
+## File Navigation
+
+| What | Where |
+|------|-------|
+| Backend config | `apps/api/pom.xml` |
+| Workflow | `apps/api/src/main/java/com/bancor/workflow/` |
+| Activities | `apps/api/src/main/java/com/bancor/activities/` |
+| Controllers | `apps/api/src/main/java/com/bancor/controller/` |
+| Frontend setup | `apps/web/package.json`, `vite.config.ts` |
+| Frontend pages | `apps/web/src/pages/` |
+| API client | `apps/web/src/services/api.ts` |
+| Styles | `apps/web/src/index.css` |
+
+## Common Tasks
+
+### Change Workflow Timeout
+**File:** `apps/api/src/main/java/com/bancor/workflow/CreditApprovalWorkflowImpl.java` (line ~65)
+
+Current: `Duration.ofHours(48)`
+
+Options:
+- `Duration.ofSeconds(30)` — 30 seconds (testing)
+- `Duration.ofMinutes(5)` — 5 minutes (testing)
+- `Duration.ofHours(24)` — 24 hours
+- `Duration.ofHours(48)` — 48 hours (default)
+
+### Modify Credit Score
+**File:** `apps/api/src/main/java/com/bancor/activities/CreditApprovalActivitiesImpl.java:63`
+
+```java
+public Integer calculateScore(BigDecimal income, BigDecimal amount, String riskLevel) {
+    int baseScore = 650;  // ← Change base
+
+    if ("LOW".equals(riskLevel)) {
+        baseScore += 150;  // ← Adjust risk bonus
+    }
+
+    // ... rest of logic
+}
+```
+
+### Add New Activity
+1. Add method to `apps/api/src/main/java/com/bancor/activities/CreditApprovalActivities.java`
+2. Implement in `CreditApprovalActivitiesImpl.java`
+3. Call from `CreditApprovalWorkflowImpl.java` with saga compensation
+
+### Add New Signal
+1. Add `@SignalMethod` to `apps/api/src/main/java/com/bancor/workflow/CreditApprovalWorkflow.java`
+2. Implement in `CreditApprovalWorkflowImpl.java`
+3. Add send method in `apps/api/src/main/java/com/bancor/starter/CreditWorkflowStarter.java`
+4. Create endpoint in `apps/api/src/main/java/com/bancor/controller/OperatorController.java`
+
+## Monitoring
+
+- **Temporal UI:** http://localhost:8088 — Search workflow `credit_<id>`
+- **Swagger API:** http://localhost:9191/swagger-ui.html
+- **Frontend:** http://localhost:5173
+- **Logs:** `make infra-logs` for Docker, `mvn spring-boot:run` output for backend
+
+## Database
+
+**Auto-created** by JPA: `credit_applications` table
+
+**Quick queries:**
+```sql
+SELECT id, name, status, credit_score FROM credit_applications;
+SELECT status, COUNT(*) FROM credit_applications GROUP BY status;
+TRUNCATE credit_applications;  -- Clear data
+```
+
+## Testing Flow
+
+1. `make infra-up` — Start Docker
+2. `make dev-api` — Start backend
+3. `make dev-web` — Start frontend
+4. Open http://localhost:5173 → Apply for credit
+5. Note application ID
+6. Check Temporal UI: http://localhost:8088
+7. `/operator` tab → Approve/Reject
+8. `/status` tab → See update within 2s
+
+## Production Checklist
+
+- [ ] Add Spring Security (JWT)
+- [ ] Add rate limiting
+- [ ] Add input validation
+- [ ] Use RDS PostgreSQL
+- [ ] Deploy backend to cloud (GCP Cloud Run, AWS ECS, etc.)
+- [ ] Deploy frontend to CDN (Vercel, CloudFlare)
+- [ ] Use Temporal Cloud
+- [ ] Enable HTTPS
+
+---
+
+**See README.md for user guide, DEVELOPMENT.md for deep dive**

@@ -1,0 +1,9 @@
+### Approve credit application
+POST http://localhost:9191/api/operator/approve/{{applicationId}}
+
+###
+
+### Approve credit application (manual UUID)
+POST http://localhost:9191/api/operator/approve/123e4567-e89b-12d3-a456-426614174000
+
+###

@@ -1,0 +1,14 @@
+### Submit a new credit application
+POST http://localhost:9191/api/credit/apply
+Content-Type: application/json
+
+{
+  "name": "Juan Pérez",
+  "documentId": "12345678",
+  "email": "juan.perez@example.com",
+  "loanAmount": 50000.00,
+  "loanDuration": 36,
+  "monthlyIncome": 3500.00
+}
+
+> {% client.global.set("applicationId", response.body.id); %}

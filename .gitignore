@@ -1,0 +1,40 @@
+# Backend (Java/Maven)
+apps/api/target/
+apps/api/.classpath
+apps/api/.project
+apps/api/.settings/
+apps/api/bin/
+apps/api/*.iml
+apps/api/.idea/
+apps/api/out/
+
+# Frontend (Node/React)
+apps/web/node_modules/
+apps/web/dist/
+apps/web/build/
+apps/web/.env.local
+apps/web/.env.*.local
+
+# Root
+node_modules/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

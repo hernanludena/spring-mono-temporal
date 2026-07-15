@@ -1,0 +1,9 @@
+### Get application status by ID
+GET http://localhost:9191/api/status/{{applicationId}}
+
+###
+
+### Get application status by ID (manual UUID)
+GET http://localhost:9191/api/status/123e4567-e89b-12d3-a456-426614174000
+
+###

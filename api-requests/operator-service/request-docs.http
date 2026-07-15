@@ -1,0 +1,9 @@
+### Request more documents for credit application
+POST http://localhost:9191/api/operator/request-docs/{{applicationId}}
+
+###
+
+### Request more documents (manual UUID)
+POST http://localhost:9191/api/operator/request-docs/123e4567-e89b-12d3-a456-426614174000
+
+###
